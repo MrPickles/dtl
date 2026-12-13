@@ -24,7 +24,6 @@ build-backend = "hatchling.build"
 [dependency-groups]
 dev = [
     "pytest>=9.0.2",
-    "pre-commit>=4.5.1",
     "ruff>=0.3.4",
     "jedi>=0.19.2",
 ]

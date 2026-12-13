@@ -5,10 +5,7 @@ tests/
 .dockerignore
 .env
 .env.example
-.flake8
 .gitignore
-.pre-commit-config.yaml
-.pylintrc
 
 Dockerfile
 README.md
