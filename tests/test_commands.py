@@ -3,7 +3,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import discord
-
 import pytest
 
 from dtl.bot import LeagueBot

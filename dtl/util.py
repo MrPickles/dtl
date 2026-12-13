@@ -1,6 +1,5 @@
 import logging
 from datetime import timedelta
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +16,7 @@ def spongebob_text(text: str) -> str:
     return "".join(result)
 
 
-def parse_timer(msg: str) -> Optional[timedelta]:
+def parse_timer(msg: str) -> timedelta | None:
     in_split = msg.split(" in ")
     if len(in_split) != 2:
         logger.debug('No substring of "in" detected...')

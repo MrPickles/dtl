@@ -50,9 +50,11 @@ def test_bot_starts_health_server_before_discord_login(monkeypatch):
 
     async def start(client, token, *, reconnect):
         calls.append((token, reconnect))
-        async with aiohttp.ClientSession(trust_env=False) as session:
-            async with session.get("http://127.0.0.1:8080/health") as response:
-                assert response.status == 503
+        async with (
+            aiohttp.ClientSession(trust_env=False) as session,
+            session.get("http://127.0.0.1:8080/health") as response,
+        ):
+            assert response.status == 503
 
     monkeypatch.setattr(discord.Client, "start", start)
     asyncio.run(LeagueBot().start("test-token", reconnect=False))

@@ -1,6 +1,5 @@
 import discord
 from discord import app_commands
-from typing import Optional
 
 from dtl.util import spongebob_text
 
@@ -11,7 +10,7 @@ from dtl.util import spongebob_text
 @app_commands.describe(text="Text to convert; omit to use the latest chat message")
 async def spongebob_command(
     interaction: discord.Interaction,
-    text: Optional[app_commands.Range[str, 1, 1000]] = None,
+    text: app_commands.Range[str, 1, 1000] | None = None,
 ):
     send = interaction.response.send_message
     if text is None:

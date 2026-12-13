@@ -1,19 +1,20 @@
+import asyncio as aio
 import logging
 import os
-from datetime import datetime, timedelta
-from typing import Optional, List, Callable, Any
-import asyncio as aio
 import random
+from collections.abc import Callable
+from datetime import datetime, timedelta
+from typing import Any
 
 import discord  # type: ignore
 
 from dtl.consts import TBH_DEBUG_CHANNEL
 from dtl.health import health_server
-from dtl.triggers import aram, giphy_time, so_league, silence, censor
+from dtl.triggers import aram, censor, giphy_time, silence, so_league
 
 logger = logging.getLogger(__name__)
 
-config: List[Callable[[Any, Any], Optional[Callable[[Any, Any], None]]]] = [
+config: list[Callable[[Any, Any], Callable[[Any, Any], None] | None]] = [
     censor,
     silence,
     aram,
@@ -29,8 +30,8 @@ class LeagueBot(discord.Client):
             proxy=os.getenv("HTTPS_PROXY") or os.getenv("HTTP_PROXY"),
         )
         self.debug = debug
-        self.pending_reminder: Optional[aio.Task] = None
-        self.rate_limit: datetime = datetime.utcfromtimestamp(0)
+        self.pending_reminder: aio.Task | None = None
+        self.rate_limit: datetime = datetime(1970, 1, 1)
         self.start_time = datetime.now()
         self.tree = discord.app_commands.CommandTree(self)
         self.last_gif_msg = None
@@ -84,7 +85,7 @@ class LeagueBot(discord.Client):
         )
         return rate_limited
 
-    def reset_rate_limit(self, when: Optional[datetime] = None) -> None:
+    def reset_rate_limit(self, when: datetime | None = None) -> None:
         self.rate_limit = datetime.now() if when is None else when
 
     async def remind_about_league(

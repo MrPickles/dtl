@@ -1,17 +1,29 @@
-import os
-import sys
 import logging
-
+import os
 import subprocess
-from dotenv import load_dotenv
+import sys
+from datetime import datetime
+
 import discord
 import humanize
-from datetime import datetime
+from dotenv import load_dotenv
 
 from dtl.bot import LeagueBot
 from dtl.commands import spongebob_command
 
 logger = logging.getLogger(__name__)
+
+
+def _resolve_commit_sha() -> str:
+    commit_sha = os.getenv("COMMIT_SHA", "unknown")
+    if commit_sha == "unknown":
+        try:
+            commit_sha = subprocess.check_output(
+                ["git", "rev-parse", "--short", "HEAD"], text=True
+            ).strip()
+        except (OSError, subprocess.CalledProcessError) as exc:
+            logger.debug("Could not determine git commit SHA: %s", exc)
+    return commit_sha
 
 
 def entrypoint():
@@ -25,21 +37,13 @@ def entrypoint():
         logger.error("Specify a token you silly!")
         sys.exit(1)
 
+    commit_sha = _resolve_commit_sha()
+
     bot = LeagueBot(debug)
     bot.tree.add_command(spongebob_command)
 
     @bot.tree.command(name="health", description="Get vitals about the bot")
     async def health_command(interaction: discord.Interaction):
-        commit_sha = os.getenv("COMMIT_SHA", "unknown")
-
-        if commit_sha == "unknown":
-            try:
-                commit_sha = subprocess.check_output(
-                    ["git", "rev-parse", "--short", "HEAD"], text=True
-                ).strip()
-            except Exception:
-                pass
-
         uptime = datetime.now() - interaction.client.start_time
         uptime_str = humanize.precisedelta(uptime, minimum_unit="seconds")
 

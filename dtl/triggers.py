@@ -1,24 +1,24 @@
-from datetime import datetime, timedelta
-import emoji
 import logging
-from typing import Optional, Callable, Any, List, Tuple
-import re
 import random
+import re
+from collections.abc import Callable
+from datetime import datetime, timedelta
+from typing import Any
 
 # pylint: disable=import-error
 import discord  # type: ignore
+import emoji
 
 # pylint: disable=import-error
 from humanize import naturaldelta  # type: ignore
 
 from dtl import consts, gifs
-
 from dtl.util import parse_timer
 
 logger = logging.getLogger(__name__)
 
 greeting_gifs = [gifs.nice_to_meet_you, gifs.hayasaka, gifs.bitconnect, gifs.hey_bitch]
-gif_config: List[Tuple[List[str], dict, Tuple[List[str], Optional[List[str]]]]] = [
+gif_config: list[tuple[list[str], dict, tuple[list[str], list[str] | None]]] = [
     (["f"], {}, ([], ["press_f"])),
     (["very", "nice"], {"reducer": all}, ([gifs.very_nice], ["nice"])),
     (["not", "stonks"], {"reducer": all}, ([gifs.not_stonks], ["📉"])),
@@ -54,7 +54,7 @@ gif_config: List[Tuple[List[str], dict, Tuple[List[str], Optional[List[str]]]]] 
 ]
 
 
-def censor(_, message) -> Optional[Callable[[Any, Any], None]]:
+def censor(_, message) -> Callable[[Any, Any], None] | None:
     if message.channel.id not in [
         consts.SUITE_GENERAL_CHANNEL,
         consts.TBH_DEBUG_CHANNEL,
@@ -62,11 +62,11 @@ def censor(_, message) -> Optional[Callable[[Any, Any], None]]:
         return None
     tokens = set(message.content.lower().split(" "))
     target_channel = None
-    if bool(set(["trump", "biden", "aoc", "antifa"]) & tokens):
+    if bool({"trump", "biden", "aoc", "antifa"} & tokens):
         target_channel = consts.POLITICS_CHANNEL
-    elif bool(set(["raid", "shiny"]) & tokens):
+    elif bool({"raid", "shiny"} & tokens):
         target_channel = consts.POGO_CHANNEL
-    elif bool(set(["gme", "stocks", "moon", "gamestop", "tsla"]) & tokens):
+    elif bool({"gme", "stocks", "moon", "gamestop", "tsla"} & tokens):
         target_channel = consts.STONKS_CHANNEL
 
     if target_channel is None:
@@ -81,7 +81,7 @@ def censor(_, message) -> Optional[Callable[[Any, Any], None]]:
     return safe_space
 
 
-def aram(_, message) -> Optional[Callable[[Any, Any], None]]:
+def aram(_, message) -> Callable[[Any, Any], None] | None:
     async def metasrc(_, message):
         tokens = message.content.lower().split(" ")
         champion = "".join(tokens[1:])
@@ -98,7 +98,7 @@ def aram(_, message) -> Optional[Callable[[Any, Any], None]]:
     )
 
 
-def silence(_, message) -> Optional[Callable[[Any, Any], None]]:
+def silence(_, message) -> Callable[[Any, Any], None] | None:
     async def silence_bot(bot, _):
         if bot.last_gif_msg is not None:
             await bot.last_gif_msg.delete()
@@ -112,8 +112,8 @@ def silence(_, message) -> Optional[Callable[[Any, Any], None]]:
     return silence_bot if message.content.lower() == "shut up bot" else None
 
 
-def giphy_time(bot, message) -> Optional[Callable[[Any, Any], None]]:
-    def gif_builder(gif_choices: List[str], emojis: List[str] = None):
+def giphy_time(bot, message) -> Callable[[Any, Any], None] | None:
+    def gif_builder(gif_choices: list[str], emojis: list[str] | None = None):
         async def gif_lambda(bot, message):
             if len(gif_choices) > 0 and not bot.is_rate_limited():
                 bot.reset_rate_limit()
@@ -136,7 +136,7 @@ def giphy_time(bot, message) -> Optional[Callable[[Any, Any], None]]:
     tokens.extend(emoji.distinct_emoji_list(message.content))
 
     def check(keywords, cond=lambda t, k: t == k, reducer=any) -> bool:
-        return reducer(map(lambda k: any(map(lambda t: cond(t, k), tokens)), keywords))
+        return reducer(any(cond(t, k) for t in tokens) for k in keywords)
 
     for config in gif_config:
         keywords, kwargs, args = config
@@ -146,7 +146,7 @@ def giphy_time(bot, message) -> Optional[Callable[[Any, Any], None]]:
     return None
 
 
-def so_league(_, message) -> Optional[Callable[[Any, Any], None]]:
+def so_league(_, message) -> Callable[[Any, Any], None] | None:
     game = "League"
 
     def mention_for_channel(message) -> str:
@@ -190,9 +190,9 @@ def so_league(_, message) -> Optional[Callable[[Any, Any], None]]:
     if message.content[-1] != "?":
         return None
     tokens = message.content[:-1].lower().split(" ")
-    if any(map(lambda x: x in tokens, ["sl", "dtl"])):
+    if any(x in tokens for x in ["sl", "dtl"]):
         return league_reminder
-    if any(map(lambda x: x in tokens, ["sv", "dtv"])):
+    if any(x in tokens for x in ["sv", "dtv"]):
         game = "Valorant"
         return league_reminder
     return None
