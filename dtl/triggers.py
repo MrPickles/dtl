@@ -121,8 +121,8 @@ def giphy_time(bot, message) -> Callable[[Any, Any], None] | None:
                     random.choice(gif_choices)
                 )
             if emojis is not None:
-                for emoji in emojis:
-                    await bot.emoji_react(message, emoji)
+                for reaction in emojis:
+                    await bot.emoji_react(message, reaction)
 
         return gif_lambda
 
