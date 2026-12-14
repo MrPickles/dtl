@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "master"
+  workflow_dispatch:
 
 # Keep image publication and deployment ordered across pushes. Do not interrupt
 # a running publication/deployment when another commit arrives.

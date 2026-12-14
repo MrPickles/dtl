@@ -6,6 +6,7 @@ on:
     types: [completed]
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -93,6 +94,8 @@ jobs:
               )
               sys.exit(0)
 
+          base_branch = pr.get("base", {}).get("ref", "master")
+
           print(f"Squash-merging PR #{pr_number} ({title}) at {head_sha}...")
           subprocess.check_call(
               [
@@ -106,6 +109,22 @@ jobs:
                   "--delete-branch",
                   "--match-head-commit",
                   head_sha,
+              ]
+          )
+
+          # Merges performed with GITHUB_TOKEN do not trigger `on: push`
+          # workflows, so explicitly dispatch Deploy for the updated base branch.
+          print(f"Dispatching Deploy workflow on {base_branch}...")
+          subprocess.check_call(
+              [
+                  "gh",
+                  "workflow",
+                  "run",
+                  "deploy.yml",
+                  "--repo",
+                  repo,
+                  "--ref",
+                  base_branch,
               ]
           )
           PY
