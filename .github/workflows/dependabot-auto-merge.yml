@@ -19,112 +19,37 @@ jobs:
       github.event.workflow_run.actor.login == 'dependabot[bot]' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     steps:
-      - name: Auto-merge safe Dependabot PR
+      - name: Merge grouped Dependabot PR and deploy
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import re
-          import subprocess
-          import sys
+          case "$HEAD_BRANCH" in
+            dependabot/uv/python-dependencies-* | \
+            dependabot/uv/python-security-updates-* | \
+            dependabot/github_actions/github-actions-* | \
+            dependabot/docker/docker-*)
+              ;;
+            *)
+              echo "Skipping ungrouped/major PR on $HEAD_BRANCH"
+              exit 0
+              ;;
+          esac
 
-          repo = os.environ["GITHUB_REPOSITORY"]
-          head_branch = os.environ["HEAD_BRANCH"]
-          head_sha = os.environ["HEAD_SHA"]
-          owner = repo.split("/", 1)[0]
-
-          raw = subprocess.check_output(
-              [
-                  "gh",
-                  "api",
-                  "-X",
-                  "GET",
-                  f"repos/{repo}/pulls",
-                  "-f",
-                  "state=open",
-                  "-f",
-                  f"head={owner}:{head_branch}",
-              ],
-              text=True,
-          )
-          pulls = json.loads(raw)
-          if not pulls:
-              print(f"No open PR found for branch {head_branch}; skipping.")
-              sys.exit(0)
-
-          pr = pulls[0]
-          if pr.get("user", {}).get("login") != "dependabot[bot]":
-              print("PR author is not dependabot[bot]; skipping.")
-              sys.exit(0)
-
-          if pr.get("head", {}).get("sha") != head_sha:
-              print("PR head SHA changed since CI run; skipping.")
-              sys.exit(0)
-
-          pr_number = str(pr["number"])
-          title = pr.get("title", "")
-
-          # Grouped minor/patch/security branches configured in dependabot.yml
-          safe_group_prefixes = (
-              "dependabot/uv/python-dependencies-",
-              "dependabot/uv/python-security-updates-",
-              "dependabot/github_actions/github-actions-",
-          )
-          allow_merge = head_branch.startswith(safe_group_prefixes)
-
-          if not allow_merge:
-              # For ungrouped PRs (e.g. docker or single-package updates),
-              # allow minor/patch bumps (same leading major version).
-              match = re.search(
-                  r"\bfrom\s+v?(\d+)[^\s]*\s+to\s+v?(\d+)[^\s]*",
-                  title,
-                  re.IGNORECASE,
-              )
-              if match and match.group(1) == match.group(2):
-                  allow_merge = True
-
-          if not allow_merge:
-              print(
-                  f"Skipping auto-merge for PR #{pr_number} ({title}): "
-                  "major or unrecognized bump."
-              )
-              sys.exit(0)
-
-          base_branch = pr.get("base", {}).get("ref", "master")
-
-          print(f"Squash-merging PR #{pr_number} ({title}) at {head_sha}...")
-          subprocess.check_call(
-              [
-                  "gh",
-                  "pr",
-                  "merge",
-                  pr_number,
-                  "--repo",
-                  repo,
-                  "--squash",
-                  "--delete-branch",
-                  "--match-head-commit",
-                  head_sha,
-              ]
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          PR_NUMBER=$(
+            gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" \
+              -f state=open \
+              -f "head=$OWNER:$HEAD_BRANCH" |
+              jq -r --arg sha "$HEAD_SHA" \
+                'map(select(.user.login == "dependabot[bot]" and .head.sha == $sha))[0].number // empty'
           )
 
-          # Merges performed with GITHUB_TOKEN do not trigger `on: push`
-          # workflows, so explicitly dispatch Deploy for the updated base branch.
-          print(f"Dispatching Deploy workflow on {base_branch}...")
-          subprocess.check_call(
-              [
-                  "gh",
-                  "workflow",
-                  "run",
-                  "deploy.yml",
-                  "--repo",
-                  repo,
-                  "--ref",
-                  base_branch,
-              ]
-          )
-          PY
+          if [ -z "$PR_NUMBER" ]; then
+            echo "No matching open Dependabot PR for $HEAD_BRANCH at $HEAD_SHA"
+            exit 0
+          fi
+
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$HEAD_SHA"
+          gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref master
