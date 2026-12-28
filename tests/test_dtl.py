@@ -68,6 +68,9 @@ def test_so_league_trigger_detection():
     assert so_league(None, DummyMessage(content="SL alsdkfjalskdjfladf?")) is not None
     assert so_league(None, DummyMessage(content="DTL in 69 minutes?")) is not None
 
+    # Messages without text, such as image-only posts
+    assert so_league(None, DummyMessage(content="")) is None
+
     # Negative cases
     assert so_league(None, DummyMessage(content="potatoes?")) is None
     assert so_league(None, DummyMessage(content="So league?")) is None
