@@ -187,7 +187,7 @@ def so_league(_, message) -> Callable[[Any, Any], None] | None:
 
             await bot.remind_about_league(timediff, cb)
 
-    if message.content[-1] != "?":
+    if not message.content.endswith("?"):
         return None
     tokens = message.content[:-1].lower().split(" ")
     if any(x in tokens for x in ["sl", "dtl"]):
